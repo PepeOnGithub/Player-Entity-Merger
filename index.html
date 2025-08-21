@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indigo Tools – player.entity.json merger</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            accent: '#52489c',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      },
+      darkMode: 'class'
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #main-card {
+      animation: slideUp 0.8s ease-out forwards;
+      opacity: 0;
+    }
+
+    .file-item-fade-in {
+      animation: fadeIn 0.5s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans bg-gray-100 dark:bg-gray-900 transition-colors duration-500 text-gray-900 dark:text-gray-100 min-h-screen">
+  <div class="p-6 lg:p-12 w-full">
+    <div class="flex justify-between items-center mb-10 max-w-4xl mx-auto">
+      <h1 class="text-3xl lg:text-4xl font-bold text-accent">Indigo Tools</h1>
+      <button id="themeToggle" class="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors duration-300">
+        <svg id="sun-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 transform transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="display: none;">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <svg id="moon-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 transform transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="main-card" class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8 lg:p-12 max-w-4xl mx-auto">
+      <h2 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-2">player.entity.json merger</h2>
+      <p class="text-gray-600 dark:text-gray-300 mb-8 text-lg">
+        Effortlessly combine multiple Minecraft Bedrock <code class="bg-gray-200 dark:bg-gray-700 p-1 rounded">player.entity.json</code> files without conflicts, automatically handling comments and unique data.
+      </p>
+
+      <div class="space-y-4">
+        <input type="file" id="fileInput" accept=".json" multiple class="hidden" />
+        <label for="fileInput" id="uploadArea" class="flex flex-col items-center justify-center p-12 lg:p-16 border-4 border-dashed border-accent rounded-2xl cursor-pointer hover:bg-accent/20 transition-colors duration-300">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-gray-500 dark:text-gray-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v9" />
+          </svg>
+          <span class="text-xl font-bold text-gray-700 dark:text-gray-200">
+            Upload Files
+          </span>
+          <span class="text-gray-500 dark:text-gray-400 text-center mt-2">
+            Click or drag and drop your JSON files here.
+          </span>
+        </label>
+      </div>
+
+      <hr class="my-8 border-gray-300 dark:border-gray-700">
+
+      <div class="mb-8">
+        <h3 class="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4">Uploaded Files</h3>
+        <div class="bg-gray-200 dark:bg-gray-700 rounded-lg p-4 max-h-40 overflow-y-auto">
+          <ul id="fileList" class="space-y-2 text-gray-800 dark:text-gray-200 list-disc list-inside">
+            <li id="noFilesMessage" class="text-gray-500 dark:text-gray-400 italic">No files added yet.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <button id="mergeButton" class="w-full py-4 bg-accent text-white font-bold text-lg rounded-full shadow-lg transform transition-transform duration-300 hover:scale-105 hover:bg-accent/80">
+          Merge & Download
+        </button>
+      </div>
+
+      <div class="mt-8">
+        <h3 class="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4">Log</h3>
+        <pre id="log" class="bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 p-4 rounded-lg text-sm overflow-auto whitespace-pre-wrap max-h-40"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const mergeButton = document.getElementById('mergeButton');
+    const fileListElement = document.getElementById('fileList');
+    const noFilesMessage = document.getElementById('noFilesMessage');
+    const logElement = document.getElementById('log');
+    const themeToggle = document.getElementById('themeToggle');
+    const sunIcon = document.getElementById('sun-icon');
+    const moonIcon = document.getElementById('moon-icon');
+    const uploadArea = document.getElementById('uploadArea');
+
+    let filesData = [];
+    let fileNames = [];
+
+    function stripComments(jsonText) {
+      return jsonText
+        .replace(/\/\/.*$/gm, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '');
+    }
+
+    function smartMerge(target, source) {
+      for (const key in source) {
+        if (typeof source[key] === "object" && !Array.isArray(source[key]) && source[key] !== null) {
+          if (!target[key]) target[key] = {};
+          smartMerge(target[key], source[key]);
+        } else if (Array.isArray(source[key])) {
+          if (!target[key]) target[key] = [];
+          const existing = new Set(target[key].map(i => JSON.stringify(i)));
+          for (const item of source[key]) {
+            const str = JSON.stringify(item);
+            if (!existing.has(str)) {
+              target[key].push(item);
+              existing.add(str);
+            }
+          }
+        } else {
+          if (!(key in target)) {
+            target[key] = source[key];
+          }
+        }
+      }
+      return target;
+    }
+
+    function log(message) {
+      logElement.textContent += `> ${message}\n`;
+      logElement.scrollTop = logElement.scrollHeight;
+    }
+
+    async function handleFiles(files) {
+      if (files.length === 0) {
+        log("No file(s) selected.");
+        return;
+      }
+
+      for (const file of files) {
+        try {
+          const raw = await file.text();
+          const cleaned = stripComments(raw);
+          const json = JSON.parse(cleaned);
+
+          filesData.push(json);
+          fileNames.push(file.name);
+
+          if (noFilesMessage) noFilesMessage.style.display = 'none';
+          const li = document.createElement("li");
+          li.textContent = file.name;
+          li.classList.add('file-item-fade-in');
+          fileListElement.appendChild(li);
+
+          log(`Added: ${file.name}`);
+        } catch (e) {
+          log(`Failed to read ${file.name}: ${e.message}`);
+        }
+      }
+    }
+
+    function mergeAndDownloadHandler() {
+      if (filesData.length < 2) {
+        log("Please add at least 2 files to merge.");
+        return;
+      }
+
+      log("Merging files...");
+      let merged = {};
+      filesData.forEach(json => {
+        merged = smartMerge(merged, json);
+      });
+
+      const blob = new Blob([JSON.stringify(merged, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "merged_player.entity.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      log("Merged file downloaded successfully.");
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+      updateThemeIcons(isDark);
+    }
+
+    function updateThemeIcons(isDark) {
+      if (isDark) {
+        sunIcon.style.display = 'block';
+        moonIcon.style.display = 'none';
+      } else {
+        sunIcon.style.display = 'none';
+        moonIcon.style.display = 'block';
+      }
+    }
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      uploadArea.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      uploadArea.addEventListener(eventName, () => uploadArea.classList.add('bg-accent/20'), false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      uploadArea.addEventListener(eventName, () => uploadArea.classList.remove('bg-accent/20'), false);
+    });
+
+    uploadArea.addEventListener('drop', handleDrop, false);
+    function handleDrop(e) {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      handleFiles(files);
+    }
+    
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+      updateThemeIcons(true);
+    } else {
+      updateThemeIcons(false);
+    }
+
+    fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+    mergeButton.addEventListener('click', mergeAndDownloadHandler);
+    themeToggle.addEventListener('click', toggleTheme);
+  </script>
+</body>
+</html>
